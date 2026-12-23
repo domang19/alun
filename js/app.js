@@ -9,10 +9,15 @@ import { parseLyrics, activeLine } from './lrc.js';
 import { summarize, fmtDuration } from './stats.js';
 import { $, $$, h, icon, fmtTime, fmtTotal, hueOf, toast, openSheet, closeSheet, sheetOpen, promptSheet, confirmSheet, pickFile, downloadBlob } from './ui.js';
 
-export const VERSION = '1.1.0';
+export const VERSION = '1.2.0';
 const app = $('#app');
 const state = {
-  settings: { theme: 'dark', crossfade: 0, history: true, autoplay: true },
+  settings: {
+    theme: 'dark', crossfade: 0, history: true, autoplay: true,
+    scheme: 'amber', customAccent: '#ffb547', compact: false, fontScale: 'normal', coverShape: 'round', userCss: '',
+    shelves: { recent: true, mix: true, top: true, rediscover: true, added: true, albums: true, playlists: true },
+    ext: { trueShuffle: false, skipShort: false, resumeLong: true, formatBadge: false, coverBg: true, queueTime: true },
+  },
   select: null,
   plSort: 'custom',
   plFilter: '',
@@ -98,6 +103,10 @@ function listHTML(tracks, ctx, opts = {}) {
 // Label kualitas: Lossless / Hi-Res Lossless untuk FLAC, ALAC, WAV, AIFF.
 function qualityBadge(t, long = false) {
   const q = t.quality;
+  if (q && !q.lossless && state.settings.ext.formatBadge && !long) {
+    const kbps = t.size && t.duration ? Math.round(t.size * 8 / t.duration / 1000) : null;
+    return `<em class="qbadge lossy">${h(q.codec || '')}${kbps ? ' ' + kbps : ''}</em>`;
+  }
   if (!q || !q.lossless) return '';
   const hires = (q.bits && q.bits > 16) || (q.rate && q.rate > 48000);
   const detail = long && (q.bits || q.rate) ? ` ${q.bits ? q.bits + '-bit' : ''}${q.bits && q.rate ? ' / ' : ''}${q.rate ? (q.rate / 1000).toString().replace('.', ',') + ' kHz' : ''}` : '';
@@ -217,14 +226,15 @@ PAGES.home = async () => {
   const albHTML = albums.map(a => cardHTML({ href: '#album/' + enc(a.key), art: artHTML({ title: a.title, coverId: a.coverId, thumb: a.thumb }), title: a.title, sub: a.artist })).join('');
   const plHTML = lib.playlists.map(p => cardHTML({ href: '#playlist/' + p.id, art: plArt(p), title: p.name, sub: p.trackIds.length + ' lagu' })).join('');
   const redis = rediscover();
+  const sh = state.settings.shelves;
   return head + offline + quickHTML +
-    shelf('Baru diputar', trackCards(recent, 'Baru diputar'), '#recent') +
-    shelf('Mix untukmu', mixHTML) +
-    shelf('Paling sering kamu putar', trackCards(top, 'Paling sering diputar'), '#top') +
-    shelf('Temukan lagi', trackCards(redis, 'Temukan lagi'), redis.length > 6 ? '#rediscover' : '') +
-    shelf('Baru ditambahkan', trackCards(added, 'Baru ditambahkan'), '#added') +
-    shelf('Album', albHTML, '#library') +
-    shelf('Playlist kamu', plHTML) +
+    (sh.recent ? shelf('Baru diputar', trackCards(recent, 'Baru diputar'), '#recent') : '') +
+    (sh.mix ? shelf('Mix untukmu', mixHTML) : '') +
+    (sh.top ? shelf('Paling sering kamu putar', trackCards(top, 'Paling sering diputar'), '#top') : '') +
+    (sh.rediscover ? shelf('Temukan lagi', trackCards(redis, 'Temukan lagi'), redis.length > 6 ? '#rediscover' : '') : '') +
+    (sh.added ? shelf('Baru ditambahkan', trackCards(added, 'Baru ditambahkan'), '#added') : '') +
+    (sh.albums ? shelf('Album', albHTML, '#library') : '') +
+    (sh.playlists ? shelf('Playlist kamu', plHTML) : '') +
     `<div class="pad center"><button class="btn" data-act="import">${icon('plus')} Impor lagu lagi</button></div>`;
 };
 
@@ -559,8 +569,29 @@ PAGES.settings = async () => {
   } catch (e) { }
   const n = L.realTracks().length;
   return `<div class="topbar">${backBtn()}</div>` + pageHead('Pengaturan') + `
-  <section class="card-box"><h2>Tampilan</h2>
+  <section class="card-box"><h2>Tema</h2>
     <div class="seg">${[['dark', 'Gelap'], ['light', 'Terang'], ['auto', 'Ikuti HP']].map(([v, l]) => `<button class="${s.theme === v ? 'on' : ''}" data-theme-set="${v}">${l}</button>`).join('')}</div>
+    <p class="tiny muted">Warna aksen</p>
+    <div class="swatches">${Object.entries(SCHEMES).map(([k, c]) => `<button class="swatch ${s.scheme === k ? 'on' : ''}" data-scheme="${k}" style="--a:${c.a};--b:${c.b}" aria-label="${h(c.name)}"><i></i><span>${h(c.name)}</span></button>`).join('')}
+      <label class="swatch ${s.scheme === 'custom' ? 'on' : ''}"><input type="color" id="custom-accent" value="${h(s.customAccent)}"><i style="--a:${h(s.customAccent)};--b:${h(s.customAccent)}"></i><span>Pilih sendiri</span></label></div>
+  </section>
+  <section class="card-box"><h2>Tampilan</h2>
+    <p class="tiny muted">Ukuran huruf</p>
+    <div class="seg">${[['small', 'Kecil'], ['normal', 'Normal'], ['large', 'Besar']].map(([v, l]) => `<button class="${s.fontScale === v ? 'on' : ''}" data-font="${v}">${l}</button>`).join('')}</div>
+    <p class="tiny muted">Bentuk sampul</p>
+    <div class="seg">${[['round', 'Sudut bulat'], ['square', 'Kotak'], ['circle', 'Lingkaran']].map(([v, l]) => `<button class="${s.coverShape === v ? 'on' : ''}" data-shape="${v}">${l}</button>`).join('')}</div>
+    <label class="switch"><input type="checkbox" data-opt="compact" ${s.compact ? 'checked' : ''}><span>Daftar lagu ringkas (lebih banyak lagu per layar)</span></label>
+    <p class="tiny muted" style="margin-top:12px">Rak di Beranda</p>
+    ${[['recent', 'Baru diputar'], ['mix', 'Mix untukmu'], ['top', 'Paling sering diputar'], ['rediscover', 'Temukan lagi'], ['added', 'Baru ditambahkan'], ['albums', 'Album'], ['playlists', 'Playlist kamu']].map(([k, l]) => `<label class="switch"><input type="checkbox" data-shelf="${k}" ${s.shelves[k] ? 'checked' : ''}><span>${l}</span></label>`).join('')}
+  </section>
+  <section class="card-box"><h2>Ekstensi</h2>
+    <p class="tiny muted">Fitur tambahan yang bisa kamu nyalakan atau matikan.</p>
+    ${EXTENSIONS.map(x => `<label class="switch ext"><input type="checkbox" data-ext="${x.key}" ${s.ext[x.key] ? 'checked' : ''}><span><b>${h(x.name)}</b><small>${h(x.desc)}</small></span></label>`).join('')}
+  </section>
+  <section class="card-box"><h2>CSS sendiri</h2>
+    <p class="tiny muted">Untuk yang ingin mengubah tampilan lebih jauh. Contoh: <code>.row .meta b { font-weight: 800 }</code>. Kosongkan untuk kembali normal.</p>
+    <textarea id="user-css" rows="5" spellcheck="false" placeholder="/* CSS kamu */">${h(s.userCss || '')}</textarea>
+    <div class="row-btns"><button class="btn sm" data-act="css-save">Terapkan</button></div>
   </section>
   <section class="card-box"><h2>Pemutaran</h2>
     <label class="field"><span>Crossfade antar lagu: <b id="cf-v">${s.crossfade ? s.crossfade + ' detik' : 'mati'}</b></span>
@@ -623,6 +654,9 @@ document.addEventListener('click', async e => {
     return;
   }
   if (d.mood) { state.searchMode = 'cat'; await render(true); $('#q').value = d.mood; runCatalog(d.mood); return; }
+  if (d.scheme) { state.settings.scheme = d.scheme; saveSettings(); applyTheme(); rerender(); return; }
+  if (d.font) { state.settings.fontScale = d.font; saveSettings(); applyTheme(); rerender(); return; }
+  if (d.shape) { state.settings.coverShape = d.shape; saveSettings(); applyTheme(); rerender(); return; }
   if (d.themeSet) { state.settings.theme = d.themeSet; saveSettings(); applyTheme(); rerender(); return; }
   if (d.plMove != null) { const r = route(); await L.movePlaylistItem(r.arg, +d.plMove, +d.plMove + +d.dir); rerender(); return; }
   if (d.plRemove != null) { const r = route(); await L.removeFromPlaylist(r.arg, +d.plRemove); rerender(); return; }
@@ -631,6 +665,10 @@ document.addEventListener('click', async e => {
 
 document.addEventListener('change', e => {
   if (e.target.id === 'song-sort') { state.songSort = e.target.value; rerender(); }
+  if (e.target.id === 'custom-accent') { state.settings.customAccent = e.target.value; state.settings.scheme = 'custom'; saveSettings(); applyTheme(); rerender(); }
+  if (e.target.dataset.opt) { state.settings[e.target.dataset.opt] = e.target.checked; saveSettings(); applyTheme(); }
+  if (e.target.dataset.shelf) { state.settings.shelves[e.target.dataset.shelf] = e.target.checked; saveSettings(); }
+  if (e.target.dataset.ext) { state.settings.ext[e.target.dataset.ext] = e.target.checked; saveSettings(); applyExtensions(); toast((e.target.checked ? 'Dinyalakan: ' : 'Dimatikan: ') + EXTENSIONS.find(x => x.key === e.target.dataset.ext).name, 1600); }
   if (e.target.id === 'autoplay') { state.settings.autoplay = e.target.checked; player.autoplay = e.target.checked; saveSettings(); }
   if (e.target.id === 'pl-sort') { state.plSort = e.target.value; rerender(); }
   if (e.target.id === 'hist') { state.settings.history = e.target.checked; player.recordHistory = e.target.checked; saveSettings(); }
@@ -648,6 +686,7 @@ document.addEventListener('input', e => {
 
 let plFilterTimer = 0;
 const ACTIONS = {
+  'css-save': () => { state.settings.userCss = $('#user-css').value; saveSettings(); applyTheme(); toast('CSS diterapkan'); },
   'select-on': () => { state.select = { ids: new Set(), pool: [] }; rerender(); },
   'artist-radio': el => {
     const a = L.artists().find(x => x.key === el.dataset.artist);
@@ -1024,7 +1063,7 @@ function updatePlayerUI(force = false) {
     $('#full-artist').textContent = t.artist || 'Artis tidak dikenal';
     $('#full-qual').innerHTML = qualityBadge(t, true);
     const c = t.color;
-    const col = c ? `rgb(${c[0]},${c[1]},${c[2]})` : `hsl(${hueOf(t.title + (t.artist || ''))} 45% 35%)`;
+    const col = !state.settings.ext.coverBg ? 'var(--surface2)' : c ? `rgb(${c[0]},${c[1]},${c[2]})` : `hsl(${hueOf(t.title + (t.artist || ''))} 45% 35%)`;
     document.documentElement.style.setProperty('--np', col);
     if (state.panel === 'art' || !$('#full').hidden) renderStage();
     $$('.row').forEach(r => r.classList.toggle('cur', r.dataset.tid === t.id));
@@ -1142,7 +1181,9 @@ function renderQueue(st) {
       <button class="icbtn" data-qmove="${it.pos}" data-dir="1" aria-label="Turun" ${it.pos === q.items.length - 1 ? 'disabled' : ''}>${icon('down')}</button>
       <button class="icbtn" data-qrm="${it.pos}" aria-label="Hapus dari antrean">${icon('x')}</button></div>`;
   };
+  const remain = up.reduce((s, it) => s + ((lib.tracks.get(it.tid) || {}).duration || 0), 0) + Math.max(0, (player.duration || 0) - player.time);
   st.innerHTML = `<div class="queue">
+    ${state.settings.ext.queueTime && up.length ? `<p class="tiny muted">Sisa antrean: ${up.length + 1} lagu, sekitar ${fmtTotal(remain)}</p>` : ''}
     <h3>Sedang diputar</h3>
     <div class="row cur">${artHTML(t, 'sm')}<span class="meta"><b>${h(t.title)}</b><span>${h(t.artist || '')}</span></span></div>
     ${user.length ? `<div class="qhead"><h3>Berikutnya di antrean</h3><button class="link" data-qclear-user>Bersihkan</button></div>${user.map(item).join('')}` : ''}
@@ -1283,8 +1324,58 @@ function bindGestures() {
 }
 
 // ================= tema & pengaturan =================
+const SCHEMES = {
+  amber: { name: 'Amber', a: '#ffb547', b: '#ff7a59' },
+  laut: { name: 'Laut', a: '#4cc9f0', b: '#4361ee' },
+  hutan: { name: 'Hutan', a: '#7bd389', b: '#2a9d8f' },
+  senja: { name: 'Senja', a: '#ff8fab', b: '#b5179e' },
+  neon: { name: 'Neon', a: '#c6ff00', b: '#00e5ff' },
+  ungu: { name: 'Ungu', a: '#b8a1ff', b: '#7048e8' },
+  mono: { name: 'Mono', a: '#e9e6df', b: '#9b978f' },
+};
+const EXTENSIONS = [
+  { key: 'trueShuffle', name: 'Acak murni', desc: 'Acak tanpa aturan tambahan: lagu artis sama boleh berurutan dan lagu yang baru diputar tidak ditaruh di belakang.' },
+  { key: 'skipShort', name: 'Lewati lagu pendek', desc: 'Lagu di bawah 30 detik (intro, jeda, skit) dilewati saat memutar daftar, kecuali diketuk langsung.' },
+  { key: 'resumeLong', name: 'Lanjutkan lagu panjang', desc: 'Lagu di atas 10 menit (mix, podcast, rekaman) diputar lagi dari posisi terakhir.' },
+  { key: 'formatBadge', name: 'Label format di daftar', desc: 'Tampilkan format dan bitrate (misalnya MP3 320) untuk semua lagu, bukan hanya yang lossless.' },
+  { key: 'coverBg', name: 'Warna latar dari sampul', desc: 'Pemutar memakai warna sampul lagu sebagai latar.' },
+  { key: 'queueTime', name: 'Sisa waktu antrean', desc: 'Tampilkan jumlah lagu dan perkiraan sisa waktu di panel antrean.' },
+];
+// Warna kedua untuk aksen pilihan sendiri: geser rona sedikit.
+function shiftHue(hex, deg) {
+  const n = parseInt(hex.slice(1), 16);
+  let r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+  let hh = 0, ss = 0;
+  const l = (mx + mn) / 2;
+  if (mx !== mn) {
+    const dd = mx - mn;
+    ss = l > 0.5 ? dd / (2 - mx - mn) : dd / (mx + mn);
+    hh = mx === r ? (g - b) / dd + (g < b ? 6 : 0) : mx === g ? (b - r) / dd + 2 : (r - g) / dd + 4;
+    hh *= 60;
+  }
+  return `hsl(${Math.round((hh + deg + 360) % 360)} ${Math.round(ss * 100)}% ${Math.round(Math.max(25, l * 100 - 8))}%)`;
+}
+function applyExtensions() {
+  const x = state.settings.ext;
+  player.trueShuffle = !!x.trueShuffle;
+  player.skipShort = !!x.skipShort;
+  player.resumeLong = !!x.resumeLong;
+  updatePlayerUI(true);
+}
 function applyTheme() {
-  const t = state.settings.theme;
+  const st = state.settings;
+  const root = document.documentElement;
+  const sc = st.scheme === 'custom' ? { a: st.customAccent, b: shiftHue(st.customAccent, -28) } : (SCHEMES[st.scheme] || SCHEMES.amber);
+  root.style.setProperty('--accent-base', sc.a);
+  root.style.setProperty('--accent2-base', sc.b);
+  root.dataset.font = st.fontScale || 'normal';
+  root.dataset.shape = st.coverShape || 'round';
+  root.dataset.compact = st.compact ? '1' : '0';
+  let tag = document.getElementById('user-css-style');
+  if (!tag) { tag = document.createElement('style'); tag.id = 'user-css-style'; document.head.appendChild(tag); }
+  tag.textContent = st.userCss || '';
+  const t = st.theme;
   const dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   $('meta[name="theme-color"]').setAttribute('content', dark ? '#101116' : '#f6f3ed');
@@ -1295,13 +1386,19 @@ function saveSettings() { db.kvSet('settings', state.settings); }
 async function init() {
   renderNav();
   const s = await db.kvGet('settings');
-  if (s) Object.assign(state.settings, s);
+  if (s) {
+    const def = state.settings;
+    Object.assign(state.settings, s, { shelves: { ...def.shelves, ...(s.shelves || {}) }, ext: { ...def.ext, ...(s.ext || {}) } });
+  }
   applyTheme();
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
   await L.load();
   await L.loadPins();
   P.initPlayer();
   player.autoplay = state.settings.autoplay !== false;
+  player.trueShuffle = !!state.settings.ext.trueShuffle;
+  player.skipShort = !!state.settings.ext.skipShort;
+  player.resumeLong = !!state.settings.ext.resumeLong;
   player.suggest = (seed, ex) => L.similar(seed, ex, 20);
   P.setCrossfade(state.settings.crossfade);
   player.recordHistory = state.settings.history !== false;

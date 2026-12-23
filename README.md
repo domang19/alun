@@ -7,3 +7,7 @@ Pemutar musik pribadi berbentuk web app (PWA). Bisa dipasang di layar utama HP d
 - Tidak ada akun, iklan, server, atau pelacakan. HTML, CSS, dan JavaScript biasa tanpa pustaka luar.
 
 Fitur: pustaka (lagu, album, artis, genre), playlist, lagu yang disukai, pencarian (termasuk isi lirik), antrean dengan "putar berikutnya", acak dan ulang, pemutar layar penuh dan mini, kontrol layar kunci (Media Session), crossfade (bukan di iPhone), lirik biasa dan bertanda waktu (.lrc), timer tidur, riwayat dan Rekap, mix otomatis, cadangan JSON, tema gelap dan terang, label Lossless/Hi-Res Lossless, putar otomatis, radio lagu/artis, sembunyikan lagu, pilih banyak, sematkan, kecepatan putar.
+
+## Tema dan ekstensi (v1.2)
+
+Terinspirasi dari ide Spicetify (github.com/spicetify/cli, LGPL-2.1): tema warna, warna aksen pilihan sendiri, CSS sendiri, pengaturan tampilan, dan ekstensi yang bisa dinyalakan/dimatikan. Tidak ada kode Spicetify yang dipakai; semuanya ditulis ulang untuk Alun. Alun tidak terhubung ke Spotify.

@@ -25,6 +25,8 @@ Disusun dengan cara kerja "replica" (petakan fitur dan alur, bukan kode, nama, a
 | Lossless (FLAC, ALAC, WAV, AIFF) | Ada | Diputar apa adanya, label Lossless / Hi-Res Lossless, info bit dan sample rate |
 | Putar otomatis, radio lagu/artis | Ada | Dari pustaka sendiri |
 | Sembunyikan lagu, pilih banyak, sematkan, kecepatan putar | Ada | |
+| Tema warna, aksen sendiri, CSS sendiri, ukuran huruf, bentuk sampul, daftar ringkas, rak Beranda | Ada | Ide dari Spicetify, kode ditulis sendiri |
+| Ekstensi: acak murni, lewati lagu pendek, lanjutkan lagu panjang, label format, latar dari sampul, sisa waktu antrean | Ada | Bisa dinyalakan/dimatikan di Pengaturan |
 | Ekualiser | Belum | Web Audio memutus pemutaran latar di iPhone |
 | Sinkron antar perangkat, akun | Tidak ada | Disengaja: semua data di HP; ada cadangan JSON |
 

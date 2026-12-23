@@ -18,6 +18,9 @@ export const player = {
   error: '',
   recordHistory: true,
   autoplay: true,
+  trueShuffle: false,
+  skipShort: false,
+  resumeLong: true,
   rate: 1,
   suggest: null, // (seedTid, excludeSet) => [tid]
 };
@@ -43,7 +46,8 @@ const unlocked = new WeakSet();
 const artistOf = tid => (lib.tracks.get(tid) || {}).artist || '';
 const isRecent = tid => { const t = lib.tracks.get(tid); return !!(t && t.lastPlayed && Date.now() - t.lastPlayed < 36 * 3600e3); };
 const isHidden = tid => { const t = lib.tracks.get(tid); return !!(t && t.hidden); };
-const qopts = () => ({ artistOf, isRecent });
+const qopts = () => (player.trueShuffle ? {} : { artistOf, isRecent });
+const isShort = tid => { const t = lib.tracks.get(tid); return !!(player.skipShort && t && t.duration && t.duration < 30); };
 
 // Kalau antrean habis dan putar otomatis aktif, sambung dengan lagu mirip.
 function autoFill() {
@@ -52,7 +56,7 @@ function autoFill() {
   const seed = Q.current(q);
   if (!seed) return false;
   const recent = new Set(q.items.slice(-60).map(i => i.tid));
-  const add = player.suggest(seed, recent) || [];
+  const add = (player.suggest(seed, recent) || []).filter(t => !isShort(t));
   if (!add.length) return false;
   Q.appendAuto(q, add);
   return true;
@@ -144,7 +148,15 @@ async function srcFor(t) {
   return null;
 }
 
+function rememberPosition() {
+  const t = player.track;
+  if (!t || !player.resumeLong || !(t.duration > 600)) return;
+  const pos = player.time || 0;
+  const keep = pos > 30 && pos < t.duration - 30 ? Math.round(pos) : 0;
+  if ((t.resumeAt || 0) !== keep) updateTrack(t.id, { resumeAt: keep });
+}
 function finishSession(skipped = false) {
+  rememberPosition();
   if (!session) return;
   const s = session; session = null;
   const t = lib.tracks.get(s.tid);
@@ -195,6 +207,7 @@ async function setCurrent(tid, opts = {}) {
   emit();
   if (!t) { player.loading = false; return; }
   els.forEach((x, i) => { if (i !== active) { x.pause(); } });
+  if (!opts.startAt && player.resumeLong && t.duration > 600 && t.resumeAt > 0) { opts = { ...opts, startAt: t.resumeAt }; player.time = t.resumeAt; }
   session = { tid, secs: 0, lastT: opts.startAt || 0 };
   updateMediaMeta(t);
   const ok = await loadInto(active, tid, opts);
@@ -208,7 +221,7 @@ export async function playList(tids, startIdx = 0, ctx = null, opts = {}) {
   if (opts.shuffle != null) player.q.shuffle = !!opts.shuffle;
   // lagu yang disembunyikan dilewati, kecuali lagu yang diketuk langsung
   const pick = tids[startIdx];
-  const list = tids.filter((t, i) => i === startIdx || !isHidden(t));
+  const list = tids.filter((t, i) => i === startIdx || (!isHidden(t) && !isShort(t)));
   const si = Math.max(0, list.indexOf(pick));
   const tid = Q.start(player.q, list, si, ctx, { ...qopts(), randomStart: !!opts.randomStart });
   if (tid) await setCurrent(tid, { autoplay: true });
@@ -314,6 +327,7 @@ export function setSleep(minutes) {
 }
 
 function onEnded() {
+  if (player.track && player.track.resumeAt) updateTrack(player.track.id, { resumeAt: 0 });
   if (player.sleep.endOfTrack) {
     player.sleep = { until: 0, endOfTrack: false };
     finishSession(false);
@@ -351,7 +365,7 @@ function tick() {
       if (Q.hasNext(player.q)) startFade();
     }
   }
-  if (!a.paused && Date.now() - saveTimer > 5000) saveState();
+  if (!a.paused && Date.now() - saveTimer > 5000) { saveState(); rememberPosition(); }
 }
 
 async function startFade() {
