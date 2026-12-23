@@ -1,6 +1,6 @@
 // Service worker Alun: simpan file aplikasi supaya jalan tanpa internet.
 // Lagu ada di IndexedDB, jadi tidak lewat sini.
-const VERSION = 'alun-v1.0.0';
+const VERSION = 'alun-v1.1.0';
 const FILES = [
   './', './index.html', './style.css', './manifest.webmanifest',
   './js/app.js', './js/db.js', './js/library.js', './js/player.js', './js/queue.js', './js/tags.js', './js/lrc.js', './js/stats.js', './js/catalog.js', './js/ui.js',

@@ -1,5 +1,7 @@
 # Daftar fitur Alun
 
+Rincian lengkap ada di folder replica/ (recon, features.csv, fixes, parity).
+
 Disusun dengan cara kerja "replica" (petakan fitur dan alur, bukan kode, nama, atau tampilan aplikasi lain). Semua kode, nama, ikon, dan desain ditulis sendiri.
 
 | Fitur yang umum di aplikasi musik | Alun | Catatan |
@@ -20,6 +22,9 @@ Disusun dengan cara kerja "replica" (petakan fitur dan alur, bukan kode, nama, a
 | Mode tanpa internet | Ada | Lagu di IndexedDB, aplikasi di service worker |
 | Tema gelap dan terang | Ada | |
 | Katalog musik online | Katalog berlisensi Creative Commons (Openverse) | Bukan katalog berbayar |
+| Lossless (FLAC, ALAC, WAV, AIFF) | Ada | Diputar apa adanya, label Lossless / Hi-Res Lossless, info bit dan sample rate |
+| Putar otomatis, radio lagu/artis | Ada | Dari pustaka sendiri |
+| Sembunyikan lagu, pilih banyak, sematkan, kecepatan putar | Ada | |
 | Ekualiser | Belum | Web Audio memutus pemutaran latar di iPhone |
 | Sinkron antar perangkat, akun | Tidak ada | Disengaja: semua data di HP; ada cadangan JSON |
 

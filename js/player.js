@@ -17,6 +17,9 @@ export const player = {
   sleep: { until: 0, endOfTrack: false },
   error: '',
   recordHistory: true,
+  autoplay: true,
+  rate: 1,
+  suggest: null, // (seedTid, excludeSet) => [tid]
 };
 
 const listeners = new Set();
@@ -38,6 +41,22 @@ let errStreak = 0;
 let saveTimer = 0;
 const unlocked = new WeakSet();
 const artistOf = tid => (lib.tracks.get(tid) || {}).artist || '';
+const isRecent = tid => { const t = lib.tracks.get(tid); return !!(t && t.lastPlayed && Date.now() - t.lastPlayed < 36 * 3600e3); };
+const isHidden = tid => { const t = lib.tracks.get(tid); return !!(t && t.hidden); };
+const qopts = () => ({ artistOf, isRecent });
+
+// Kalau antrean habis dan putar otomatis aktif, sambung dengan lagu mirip.
+function autoFill() {
+  const q = player.q;
+  if (!player.autoplay || !player.suggest || q.repeat !== 'off') return false;
+  const seed = Q.current(q);
+  if (!seed) return false;
+  const recent = new Set(q.items.slice(-60).map(i => i.tid));
+  const add = player.suggest(seed, recent) || [];
+  if (!add.length) return false;
+  Q.appendAuto(q, add);
+  return true;
+}
 
 // WAV hening sangat pendek untuk "membuka" audio di iPhone pada ketukan pertama.
 function silentWav() {
@@ -150,6 +169,7 @@ async function loadInto(idx, tid, { autoplay = true, startAt = 0 } = {}) {
   if (urls[idx]) URL.revokeObjectURL(urls[idx]);
   urls[idx] = s.local ? s.url : null;
   a.src = s.url;
+  a.playbackRate = a.defaultPlaybackRate = player.rate || 1;
   if (startAt > 0) {
     const seekOnce = () => { try { a.currentTime = startAt; } catch (e) { } a.removeEventListener('loadedmetadata', seekOnce); };
     a.addEventListener('loadedmetadata', seekOnce);
@@ -186,7 +206,11 @@ async function setCurrent(tid, opts = {}) {
 export async function playList(tids, startIdx = 0, ctx = null, opts = {}) {
   unlock();
   if (opts.shuffle != null) player.q.shuffle = !!opts.shuffle;
-  const tid = Q.start(player.q, tids, startIdx, ctx, { artistOf, randomStart: !!opts.randomStart });
+  // lagu yang disembunyikan dilewati, kecuali lagu yang diketuk langsung
+  const pick = tids[startIdx];
+  const list = tids.filter((t, i) => i === startIdx || !isHidden(t));
+  const si = Math.max(0, list.indexOf(pick));
+  const tid = Q.start(player.q, list, si, ctx, { ...qopts(), randomStart: !!opts.randomStart });
   if (tid) await setCurrent(tid, { autoplay: true });
 }
 
@@ -209,7 +233,8 @@ export function pause() { if (!el().paused) el().pause(); }
 
 export async function next(auto = false) {
   unlock();
-  const tid = Q.next(player.q, auto, { artistOf });
+  if (player.q.index + 1 >= player.q.items.length) autoFill();
+  const tid = Q.next(player.q, auto, qopts());
   if (tid == null) {
     // akhir antrean: berhenti di awal lagu terakhir
     finishSession(false);
@@ -243,7 +268,13 @@ export function seek(t) {
   emit('time');
 }
 
-export function setShuffle(on) { Q.setShuffle(player.q, on, { artistOf }); saveState(); emit(); }
+export function setShuffle(on) { Q.setShuffle(player.q, on, qopts()); saveState(); emit(); }
+export function setRate(r) { player.rate = r; els.forEach(a => { a.playbackRate = r; a.defaultPlaybackRate = r; }); emit(); }
+export function previewAuto() {
+  if (!player.autoplay || !player.suggest || player.q.repeat !== 'off') return [];
+  const seed = Q.current(player.q);
+  return seed ? (player.suggest(seed, new Set(player.q.items.slice(-60).map(i => i.tid))) || []).slice(0, 5) : [];
+}
 export function cycleRepeat() { Q.cycleRepeat(player.q); saveState(); emit(); }
 export function playNext(tids) { const was = !player.track; Q.playNext(player.q, tids); afterQueueAdd(was); }
 export function addToQueue(tids) { const was = !player.track; Q.addToQueue(player.q, tids); afterQueueAdd(was); }
@@ -288,7 +319,8 @@ function onEnded() {
     finishSession(false);
     player.playing = false;
     emit();
-    Q.next(player.q, false, { artistOf }); // siapkan lagu berikutnya tanpa memutar
+    if (player.q.index + 1 >= player.q.items.length) autoFill();
+    Q.next(player.q, false, qopts()); // siapkan lagu berikutnya tanpa memutar
     const c = Q.current(player.q);
     if (c) setCurrent(c, { autoplay: false });
     return;
@@ -314,14 +346,17 @@ function tick() {
   // crossfade
   if (player.crossfade > 0 && player.canVolume && !fade && !a.paused && player.q.repeat !== 'one' && !player.sleep.endOfTrack) {
     const d = a.duration;
-    if (isFinite(d) && d > player.crossfade * 2 + 5 && d - a.currentTime <= player.crossfade && Q.hasNext(player.q)) startFade();
+    if (isFinite(d) && d > player.crossfade * 2 + 5 && d - a.currentTime <= player.crossfade) {
+      if (!Q.hasNext(player.q)) autoFill();
+      if (Q.hasNext(player.q)) startFade();
+    }
   }
   if (!a.paused && Date.now() - saveTimer > 5000) saveState();
 }
 
 async function startFade() {
   const from = active, to = 1 - active;
-  const tid = Q.next(player.q, false, { artistOf });
+  const tid = Q.next(player.q, false, qopts());
   if (!tid) return;
   fade = { from, to };
   finishSession(false);

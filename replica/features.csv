@@ -1,0 +1,44 @@
+feature,area,priority,original,clone,notes
+Pustaka lagu/album/artis,pustaka,must,S+A,done,Dari info file (ID3/MP4/FLAC/WAV/AIFF)
+Genre,pustaka,could,A,done,
+Impor file milik sendiri,pustaka,must,S+A,done,Spotify: file lokal lewat folder khusus; Alun: tombol Impor
+Ubah info dan sampul lagu,pustaka,should,A,done,
+Hapus lagu,pustaka,must,S+A,done,
+Pilih banyak lagu sekaligus,pustaka,should,A,done,v1.1: putar/antrean/playlist/suka/hapus
+Sematkan playlist/album/artis,pustaka,could,S+A,done,v1.1
+Playlist: buat/ubah/hapus/urutkan,playlist,must,S+A,done,
+Playlist: sampul sendiri,playlist,could,S+A,done,v1.1
+Playlist: urutkan dan cari di dalam playlist,playlist,should,S,done,v1.1
+Folder playlist,playlist,could,S+A,missing,
+Playlist kolaborasi,playlist,could,S+A,skip,Butuh akun dan server
+Lagu yang disukai/favorit,playlist,must,S+A,done,
+Pencarian pustaka,cari,must,S+A,done,Termasuk isi lirik
+Pencarian terakhir,cari,should,S+A,done,v1.1
+Katalog musik online,cari,must,S+A,partial,Hanya katalog berlisensi Creative Commons (Openverse); katalog berlisensi berbayar tidak bisa
+Antrean: putar berikutnya/tambah/ubah urutan/hapus,putar,must,S+A,done,Ubah urutan pakai tombol naik/turun (belum seret)
+Acak dan ulang,putar,must,S+A,done,Acak memisah artis sama dan menaruh lagu yang baru diputar di belakang
+Putar otomatis saat antrean habis,putar,should,S+A,done,v1.1: dari pustaka sendiri
+Radio dari lagu atau artis,putar,should,S+A,done,v1.1: dari pustaka sendiri
+Sembunyikan lagu / sarankan lebih sedikit,putar,should,S+A,done,v1.1
+Pemutar layar penuh + mini,putar,must,S+A,done,
+Kontrol layar kunci,putar,must,S+A,done,Media Session API; belum diuji di iPhone asli
+Crossfade/transisi,putar,should,S+A,partial,Tidak bisa di Safari iPhone (volume dikunci); jalan di Android/komputer
+Timer tidur,putar,should,S+A,done,
+Kecepatan putar,putar,could,S,done,v1.1
+Lirik tersinkron,putar,should,S+A,done,Dari .lrc / lirik bawaan / tempel
+Info lagu/kredit,putar,could,A,done,v1.1: format/bit/sample rate/bitrate
+Lossless (putar file asli tanpa kompresi ulang),kualitas,should,A,done,v1.1: FLAC/ALAC/WAV/AIFF + label Lossless/Hi-Res Lossless
+Spatial Audio/Dolby Atmos,kualitas,could,A,skip,Butuh file/lisensi Dolby dan dukungan perangkat
+Ekualiser,kualitas,could,S+A,missing,Web Audio memutus pemutaran latar di iPhone
+Normalisasi volume (Sound Check),kualitas,could,S+A,skip,Safari iPhone tidak mengizinkan web app mengatur volume
+Mode tanpa internet,offline,must,S+A,done,Lagu sendiri selalu offline; lagu katalog bisa disimpan bila server mengizinkan
+Riwayat dan rekap tahunan,rekap,should,S+A,done,Rekap 7/30 hari/tahun/semua
+Mix otomatis,rekomendasi,should,S+A,done,Dari artis/genre sering diputar
+Rekomendasi lagu baru dari katalog,rekomendasi,could,S+A,missing,
+Tema gelap/terang,tampilan,should,S+A,done,
+Cadangan dan pulihkan,data,should,S+A,partial,Cadangan JSON tanpa audio; tidak ada sinkron awan
+Sinkron antar perangkat/akun,data,could,S+A,skip,Disengaja: tanpa server dan akun
+Podcast; buku audio; video musik; radio siaran,konten,could,S+A,skip,Konten berlisensi
+Sosial (teman; dengar bersama),sosial,could,S+A,skip,Butuh akun dan server
+Gestur geser mini player,tampilan,could,S+A,done,v1.1
+Pintasan papan ketik,tampilan,could,S+A,done,v1.1 (spasi/panah/L)

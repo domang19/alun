@@ -17,7 +17,7 @@ export async function load() {
   lib.playlists = pls.sort((a, b) => (b.updated || 0) - (a.updated || 0));
 }
 
-export const AUDIO_EXT = /\.(mp3|m4a|aac|mp4|wav|flac|ogg|oga|opus|webm|aif|aiff|caf)$/i;
+export const AUDIO_EXT = /\.(mp3|m4a|aac|mp4|alac|wav|wave|flac|ogg|oga|opus|webm|aif|aiff|aifc|caf)$/i;
 export const LYRIC_EXT = /\.(lrc|txt)$/i;
 const baseName = n => String(n || '').replace(/\.[^.]+$/, '').toLowerCase().trim();
 
@@ -144,7 +144,7 @@ export function probeDuration(blob, timeout = 8000) {
 
 export function canPlay(file) {
   const a = document.createElement('audio');
-  const type = file.type || ({ mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', flac: 'audio/flac', ogg: 'audio/ogg', opus: 'audio/ogg; codecs=opus' }[(file.name.split('.').pop() || '').toLowerCase()] || '');
+  const type = file.type || ({ mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', flac: 'audio/flac', ogg: 'audio/ogg', opus: 'audio/ogg; codecs=opus', aif: 'audio/aiff', aiff: 'audio/aiff' }[(file.name.split('.').pop() || '').toLowerCase()] || '');
   if (!type) return true;
   return a.canPlayType ? a.canPlayType(type) !== '' : true;
 }
@@ -162,12 +162,15 @@ export async function importFiles(fileList, onProgress = () => { }) {
     onProgress(i, audio.length, f.name);
     try {
       if (!canPlay(f)) { result.failed.push({ name: f.name, why: 'Format ini tidak bisa diputar di browser ini.' }); continue; }
-      const buf = new Uint8Array(await f.arrayBuffer());
+      // File sangat besar: baca 8 MB awal saja untuk info lagu, simpan file aslinya.
+      const big = f.size > 150 * 1048576;
+      const buf = new Uint8Array(await (big ? f.slice(0, 8 * 1048576) : f).arrayBuffer());
       const tags = readTags(buf, f.name);
       const key = sortKey(tags.title) + '|' + sortKey(tags.artist) + '|' + f.size;
       if (existing.has(key)) { result.skipped.push(f.name); continue; }
       const id = db.uid('t');
-      const blob = new Blob([buf], { type: f.type || guessType(f.name) });
+      // Disimpan apa adanya (byte demi byte), tanpa dikompres ulang, jadi file lossless tetap lossless.
+      const blob = big ? f.slice(0, f.size, f.type || guessType(f.name)) : new Blob([buf], { type: f.type || guessType(f.name) });
       let duration = tags.duration;
       if (!duration) duration = await probeDuration(blob);
       let coverId = null, color = null;
@@ -181,7 +184,7 @@ export async function importFiles(fileList, onProgress = () => { }) {
       const t = {
         id, title: tags.title, artist: tags.artist, albumArtist: tags.albumArtist, album: tags.album,
         year: tags.year, trackNo: tags.trackNo, discNo: tags.discNo, genre: tags.genre,
-        duration: duration || null, lyrics: tags.lyrics || '', coverId, color,
+        duration: duration || null, lyrics: tags.lyrics || '', coverId, color, quality: tags.quality || null,
         size: f.size, type: blob.type, fileName: f.name, source: 'local', hasAudio: true,
         added: Date.now() + i, fav: false, plays: 0, skips: 0, lastPlayed: 0,
       };
@@ -210,7 +213,7 @@ function friendlyError(e) {
 }
 function guessType(name) {
   const ext = (name.split('.').pop() || '').toLowerCase();
-  return { mp3: 'audio/mpeg', m4a: 'audio/mp4', mp4: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', flac: 'audio/flac', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', webm: 'audio/webm' }[ext] || 'audio/mpeg';
+  return { mp3: 'audio/mpeg', m4a: 'audio/mp4', mp4: 'audio/mp4', alac: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', wave: 'audio/wav', flac: 'audio/flac', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', webm: 'audio/webm', aif: 'audio/aiff', aiff: 'audio/aiff', aifc: 'audio/aiff', caf: 'audio/x-caf' }[ext] || 'audio/mpeg';
 }
 
 export async function updateTrack(id, patch) {
@@ -382,3 +385,85 @@ export async function importBackup(data) {
   emit('tracks'); emit('playlists');
   return { merged, history: add.length };
 }
+
+// ---------- sembunyikan lagu (sarankan lebih sedikit) ----------
+export async function toggleHidden(id) {
+  const t = lib.tracks.get(id);
+  if (!t) return false;
+  if (t.temp) await addCatalog(t);
+  return (await updateTrack(id, { hidden: !t.hidden })).hidden;
+}
+export function hiddenTracks() { return realTracks().filter(t => t.hidden); }
+
+// ---------- sematkan (playlist, album, artis) ----------
+lib.pins = [];
+export async function loadPins() { lib.pins = (await db.kvGet('pins', [])) || []; }
+export function isPinned(type, id) { return lib.pins.some(p => p.type === type && p.id === id); }
+export async function togglePin(type, id) {
+  if (isPinned(type, id)) lib.pins = lib.pins.filter(p => !(p.type === type && p.id === id));
+  else lib.pins = [{ type, id, at: Date.now() }, ...lib.pins];
+  await db.kvSet('pins', lib.pins);
+  emit('pins');
+  return isPinned(type, id);
+}
+
+// ---------- sampul playlist ----------
+export async function setPlaylistCover(pid, file) {
+  const p = playlist(pid);
+  if (!p) return;
+  const img = await processImage(file);
+  const coverId = 'cp' + pid + '_' + Date.now().toString(36);
+  await db.putBlob(coverId, img.blob);
+  if (p.coverId) { await db.del('blobs', p.coverId); coverUrls.delete(p.coverId); }
+  p.coverId = coverId;
+  return savePlaylist(p);
+}
+export async function clearPlaylistCover(pid) {
+  const p = playlist(pid);
+  if (!p || !p.coverId) return;
+  await db.del('blobs', p.coverId); coverUrls.delete(p.coverId);
+  delete p.coverId;
+  return savePlaylist(p);
+}
+
+// ---------- radio / lagu mirip ----------
+// Skor kemiripan sederhana dari info lagu di pustaka.
+export function similar(seedId, exclude = new Set(), n = 25, rnd = Math.random) {
+  const seed = lib.tracks.get(seedId);
+  if (!seed) return [];
+  const pool = realTracks().filter(t => t.id !== seedId && !t.hidden && !exclude.has(t.id) && (t.source === 'local' || t.hasAudio || (t.remote && t.remote.url)));
+  const sa = sortKey(seed.artist), saa = sortKey(seed.albumArtist || seed.artist), sg = sortKey(seed.genre);
+  const scored = pool.map(t => {
+    let s = 0;
+    if (sa && sortKey(t.artist) === sa) s += 3;
+    else if (saa && sortKey(t.albumArtist || t.artist) === saa) s += 2;
+    if (sg && sortKey(t.genre) === sg) s += 2;
+    if (seed.album && sortKey(t.album) === sortKey(seed.album)) s += 1;
+    if (seed.year && t.year && Math.abs(seed.year - t.year) <= 3) s += 0.5;
+    if (t.fav) s += 0.7;
+    if (t.skips > (t.plays || 0) + 2) s -= 1;
+    return { t, s: s + rnd() * 1.5 };
+  }).sort((a, b) => b.s - a.s);
+  const out = [];
+  const perArtist = new Map();
+  for (const { t } of scored) {
+    const k = sortKey(t.artist);
+    const c = perArtist.get(k) || 0;
+    if (c >= Math.max(4, Math.ceil(n / 3))) continue; // jangan didominasi satu artis
+    perArtist.set(k, c + 1);
+    out.push(t.id);
+    if (out.length >= n) break;
+  }
+  return out;
+}
+
+// ---------- pencarian terakhir ----------
+export async function recentSearches() { return (await db.kvGet('recentSearches', [])) || []; }
+export async function addRecentSearch(q) {
+  q = String(q || '').trim();
+  if (q.length < 2) return;
+  const arr = (await recentSearches()).filter(x => x.toLowerCase() !== q.toLowerCase());
+  arr.unshift(q);
+  await db.kvSet('recentSearches', arr.slice(0, 10));
+}
+export async function clearRecentSearches() { await db.kvSet('recentSearches', []); }

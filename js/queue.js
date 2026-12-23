@@ -11,8 +11,10 @@ export function shuffleArr(arr, rnd = Math.random) {
 }
 
 // Acak, lalu usahakan lagu dari artis yang sama tidak berurutan.
-export function smartShuffle(tids, artistOf = () => '', rnd = Math.random) {
-  const a = shuffleArr(tids, rnd);
+// isRecent: lagu yang baru diputar ditaruh di belakang supaya tidak terasa "itu-itu saja".
+export function smartShuffle(tids, artistOf = () => '', rnd = Math.random, isRecent = null) {
+  let a = shuffleArr(tids, rnd);
+  if (isRecent) a = [...a.filter(t => !isRecent(t)), ...a.filter(t => isRecent(t))];
   for (let i = 1; i < a.length; i++) {
     if (artistOf(a[i]) && artistOf(a[i]) === artistOf(a[i - 1])) {
       for (let j = i + 1; j < a.length; j++) {
@@ -34,7 +36,7 @@ export function start(q, tids, startIdx = 0, ctx = null, opts = {}) {
   if (q.shuffle) {
     const first = startIdx >= 0 && startIdx < tids.length ? tids[startIdx] : null;
     const rest = tids.filter((_, i) => i !== startIdx);
-    const order = first != null && !opts.randomStart ? [first, ...smartShuffle(rest, artistOf, opts.rnd)] : smartShuffle(tids, artistOf, opts.rnd);
+    const order = first != null && !opts.randomStart ? [first, ...smartShuffle(rest, artistOf, opts.rnd, opts.isRecent)] : smartShuffle(tids, artistOf, opts.rnd, opts.isRecent);
     q.items = order.map(tid => ({ tid, user: false }));
     q.index = q.items.length ? 0 : -1;
   } else {
@@ -63,7 +65,7 @@ export function next(q, auto = false, opts = {}) {
   if (q.index + 1 < q.items.length) { q.index++; return current(q); }
   if (q.repeat === 'all') {
     const ctxItems = q.base.slice();
-    const order = q.shuffle ? smartShuffle(ctxItems, opts.artistOf || (() => ''), opts.rnd) : ctxItems;
+    const order = q.shuffle ? smartShuffle(ctxItems, opts.artistOf || (() => ''), opts.rnd, opts.isRecent) : ctxItems;
     q.items = order.map(tid => ({ tid, user: false }));
     q.index = 0;
     return current(q);
@@ -103,7 +105,7 @@ export function setShuffle(q, on, opts = {}) {
   const cur = current(q);
   let rest;
   if (q.shuffle) {
-    rest = smartShuffle(after.slice(k).map(x => x.tid), opts.artistOf || (() => ''), opts.rnd).map(tid => ({ tid, user: false }));
+    rest = smartShuffle(after.slice(k).filter(x => !x.auto).map(x => x.tid), opts.artistOf || (() => ''), opts.rnd, opts.isRecent).map(tid => ({ tid, user: false }));
   } else {
     const played = new Set(head.map(x => x.tid));
     const pos = q.base.indexOf(cur);
@@ -111,6 +113,11 @@ export function setShuffle(q, on, opts = {}) {
     rest = remaining.map(tid => ({ tid, user: false }));
   }
   q.items = [...head, ...user, ...rest];
+}
+
+// Putar otomatis: tambahkan lagu mirip di akhir antrean (ditandai auto).
+export function appendAuto(q, tids) {
+  q.items.push(...tids.map(tid => ({ tid, user: false, auto: true })));
 }
 
 export function cycleRepeat(q) {
