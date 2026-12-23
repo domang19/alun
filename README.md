@@ -1,0 +1,9 @@
+# Alun
+
+Pemutar musik pribadi berbentuk web app (PWA). Bisa dipasang di layar utama HP dan jalan tanpa internet.
+
+- Lagu milikmu sendiri: impor file MP3, M4A/AAC, WAV, atau FLAC dari HP. File disimpan di HP (IndexedDB), tidak diunggah ke mana pun.
+- Katalog bebas: cari dan putar musik berlisensi Creative Commons lewat [Openverse](https://openverse.org). Lisensi tiap lagu bisa dilihat di menu lagu.
+- Tidak ada akun, iklan, server, atau pelacakan. HTML, CSS, dan JavaScript biasa tanpa pustaka luar.
+
+Fitur: pustaka (lagu, album, artis, genre), playlist, lagu yang disukai, pencarian (termasuk isi lirik), antrean dengan "putar berikutnya", acak dan ulang, pemutar layar penuh dan mini, kontrol layar kunci (Media Session), crossfade (bukan di iPhone), lirik biasa dan bertanda waktu (.lrc), timer tidur, riwayat dan Rekap, mix otomatis, cadangan JSON, tema gelap dan terang.

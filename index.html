@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Alun</title>
+<meta name="description" content="Pemutar musik pribadi untuk lagu milikmu sendiri dan lagu berlisensi bebas. Jalan tanpa internet.">
+<meta name="theme-color" content="#101116">
+<meta name="color-scheme" content="dark light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Alun">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app"><p class="muted center pad">Memuat…</p></main>
+
+<div id="mini" hidden>
+  <div class="mini-prog"><i id="mini-p"></i></div>
+  <button class="mini-open" id="mini-open" aria-label="Buka pemutar">
+    <span class="art sm" id="mini-art"></span>
+    <span class="mini-meta"><b id="mini-title"></b><span id="mini-artist"></span></span>
+  </button>
+  <button class="icbtn" id="mini-fav" aria-label="Suka"></button>
+  <button class="icbtn big" id="mini-play" aria-label="Putar"></button>
+  <button class="icbtn" id="mini-next" aria-label="Berikutnya"></button>
+</div>
+
+<nav id="nav" aria-label="Menu utama"></nav>
+
+<section id="full" hidden aria-label="Pemutar">
+  <div class="full-bg" id="full-bg"></div>
+  <div class="full-inner">
+    <header class="full-head">
+      <button class="icbtn" id="full-close" aria-label="Tutup"></button>
+      <div class="full-ctx"><small>Memutar dari</small><b id="full-ctx"></b></div>
+      <button class="icbtn" id="full-more" aria-label="Lainnya"></button>
+    </header>
+    <div class="full-stage" id="full-stage"></div>
+    <div class="full-info">
+      <div class="full-titles"><h2 id="full-title"></h2><button class="link-artist" id="full-artist"></button></div>
+      <button class="icbtn" id="full-fav" aria-label="Suka"></button>
+    </div>
+    <div class="seek">
+      <input type="range" id="seek" min="0" max="1000" value="0" step="1" aria-label="Posisi lagu">
+      <div class="seek-times"><span id="t-cur">0:00</span><span id="t-left">0:00</span></div>
+    </div>
+    <div class="controls">
+      <button class="icbtn" id="c-shuffle" aria-label="Acak"></button>
+      <button class="icbtn lg" id="c-prev" aria-label="Sebelumnya"></button>
+      <button class="playbtn" id="c-play" aria-label="Putar"></button>
+      <button class="icbtn lg" id="c-next" aria-label="Berikutnya"></button>
+      <button class="icbtn" id="c-repeat" aria-label="Ulang"></button>
+    </div>
+    <div class="full-tools">
+      <button class="tool" id="t-lyrics"></button>
+      <button class="tool" id="t-sleep"></button>
+      <button class="tool" id="t-queue"></button>
+    </div>
+    <p class="full-err" id="full-err" hidden></p>
+  </div>
+</section>
+
+<div id="sheet" hidden>
+  <div id="sheet-bg"></div>
+  <div class="sheet-panel" role="dialog" aria-modal="true">
+    <div class="grab"></div>
+    <div id="sheet-body"></div>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+
+<input type="file" id="pick-audio" accept="audio/*" multiple hidden>
+<input type="file" id="pick-lrc" accept=".lrc,.txt,text/plain" hidden>
+<input type="file" id="pick-img" accept="image/*" hidden>
+<input type="file" id="pick-backup" accept="application/json,.json" hidden>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
