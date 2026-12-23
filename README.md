@@ -11,3 +11,7 @@ Fitur: pustaka (lagu, album, artis, genre), playlist, lagu yang disukai, pencari
 ## Tema dan ekstensi (v1.2)
 
 Terinspirasi dari ide Spicetify (github.com/spicetify/cli, LGPL-2.1): tema warna, warna aksen pilihan sendiri, CSS sendiri, pengaturan tampilan, dan ekstensi yang bisa dinyalakan/dimatikan. Tidak ada kode Spicetify yang dipakai; semuanya ditulis ulang untuk Alun. Alun tidak terhubung ke Spotify.
+
+## Lagu contoh (v1.3)
+
+Folder samples/ berisi 5 lagu orisinal untuk mencoba Alun (MP3, AAC, FLAC 24-bit, ALAC, satu dengan lirik .lrc). Musik, lirik, dan sampul dibuat dari nol untuk Alun dan dirilis CC0 1.0 (domain publik). Di aplikasi: Beranda > Coba dengan 5 lagu contoh, atau Pengaturan > Tambah lagu contoh.

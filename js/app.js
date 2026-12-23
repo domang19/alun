@@ -9,7 +9,7 @@ import { parseLyrics, activeLine } from './lrc.js';
 import { summarize, fmtDuration } from './stats.js';
 import { $, $$, h, icon, fmtTime, fmtTotal, hueOf, toast, openSheet, closeSheet, sheetOpen, promptSheet, confirmSheet, pickFile, downloadBlob } from './ui.js';
 
-export const VERSION = '1.2.0';
+export const VERSION = '1.3.0';
 const app = $('#app');
 const state = {
   settings: {
@@ -194,7 +194,8 @@ PAGES.home = async () => {
       <div class="hero-art">${icon('note')}</div>
       <h2>Mulai dengan lagumu sendiri</h2>
       <p>Pilih file lagu (MP3, M4A, AAC, serta lossless FLAC, ALAC, WAV) dari HP. Lagu disimpan di HP dan bisa diputar tanpa internet.</p>
-      <button class="btn primary wide" data-act="import">${icon('plus')} Impor lagu</button>
+      <button class="btn primary wide" data-act="samples">${icon('play')} Coba dengan 5 lagu contoh</button>
+      <button class="btn wide" data-act="import">${icon('plus')} Impor lagu dari HP</button>
       <a class="btn wide" href="#search" data-catalog>${icon('cloud')} Jelajahi musik berlisensi bebas</a>
       <p class="tiny muted">Di iPhone: simpan lagu ke app File dulu (misalnya dari iCloud Drive atau unduhan), lalu ketuk Impor lagu.</p>
     </section>`;
@@ -227,7 +228,8 @@ PAGES.home = async () => {
   const plHTML = lib.playlists.map(p => cardHTML({ href: '#playlist/' + p.id, art: plArt(p), title: p.name, sub: p.trackIds.length + ' lagu' })).join('');
   const redis = rediscover();
   const sh = state.settings.shelves;
-  return head + offline + quickHTML +
+  const sampleCard = !state.samplesAdded ? `<button class="note sample-card" data-act="samples">${icon('note')}<span><b>Lagu contoh</b><br>5 lagu orisinal bebas pakai untuk mencoba Alun, termasuk lossless dan lirik.</span></button>` : '';
+  return head + offline + quickHTML + sampleCard +
     (sh.recent ? shelf('Baru diputar', trackCards(recent, 'Baru diputar'), '#recent') : '') +
     (sh.mix ? shelf('Mix untukmu', mixHTML) : '') +
     (sh.top ? shelf('Paling sering kamu putar', trackCards(top, 'Paling sering diputar'), '#top') : '') +
@@ -608,7 +610,7 @@ PAGES.settings = async () => {
     <div class="row-btns"><button class="btn" data-act="backup">${icon('download')} Simpan cadangan</button><button class="btn" data-act="restore">Pulihkan</button></div>
   </section>
   <section class="card-box"><h2>Data</h2>
-    <div class="row-btns"><button class="btn danger-ghost" data-act="clear-history">Hapus riwayat putar</button></div>
+    <div class="row-btns"><button class="btn" data-act="samples">${icon('note')} Tambah lagu contoh</button><button class="btn danger-ghost" data-act="clear-history">Hapus riwayat putar</button></div>
   </section>
   <section class="card-box"><h2>Tentang Alun</h2>
     <p class="tiny muted">Versi ${VERSION}. Semua lagu, playlist, dan riwayat hanya tersimpan di HP ini. Tidak ada akun, iklan, atau pelacakan.</p>
@@ -686,6 +688,7 @@ document.addEventListener('input', e => {
 
 let plFilterTimer = 0;
 const ACTIONS = {
+  samples: () => samplesSheet(),
   'css-save': () => { state.settings.userCss = $('#user-css').value; saveSettings(); applyTheme(); toast('CSS diterapkan'); },
   'select-on': () => { state.select = { ids: new Set(), pool: [] }; rerender(); },
   'artist-radio': el => {
@@ -825,6 +828,60 @@ function rateSheet() {
   const rates = [0.75, 0.9, 1, 1.1, 1.25, 1.5];
   openSheet(`<h3 class="sheet-title">Kecepatan putar</h3><div class="menu">${rates.map(r => `<button data-r="${r}" class="${player.rate === r ? 'on' : ''}">${icon(player.rate === r ? 'check' : 'speed')}<span>${String(r).replace('.', ',')}×${r === 1 ? ' (normal)' : ''}</span></button>`).join('')}</div>`, body => {
     body.onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; P.setRate(+b.dataset.r); closeSheet(); toast('Kecepatan ' + b.dataset.r.replace('.', ',') + '×'); };
+  });
+}
+
+// ================= lagu contoh =================
+// 5 lagu orisinal CC0 di folder samples/ repo ini. Diunduh sekali, lalu disimpan di HP seperti lagu impor.
+async function samplesSheet() {
+  let man;
+  try {
+    const r = await fetch(new URL('samples/index.json', location.href), { cache: 'no-cache' });
+    if (!r.ok) throw new Error();
+    man = await r.json();
+  } catch (e) { toast('Daftar lagu contoh tidak bisa dibuka. Periksa koneksi internet.'); return; }
+  const mb = b => (b / 1048576).toFixed(1).replace('.', ',') + ' MB';
+  const total = man.tracks.reduce((a, t) => a + t.size, 0);
+  openSheet(`<h3 class="sheet-title">Lagu contoh</h3>
+    <p class="tiny muted">${h(man.note)} Lisensi: ${h(man.license)}, jadi bebas dipakai.</p>
+    <ul class="kv">${man.tracks.map(t => `<li><span><b>${h(t.title)}</b><br><span class="muted tiny">${h(t.desc)}</span></span><span class="muted">${mb(t.size)}</span></li>`).join('')}</ul>
+    <div class="progress" hidden id="smp-prog"><i id="smp-bar"></i></div><p class="tiny muted" id="smp-txt">Total sekitar ${mb(total)}. Setelah diunduh, semua bisa diputar tanpa internet.</p>
+    <div class="row-btns"><button class="btn ghost" id="smp-cancel">Batal</button><button class="btn primary" id="smp-go">${icon('download')} Tambahkan semua</button></div>`, body => {
+    $('#smp-cancel', body).onclick = () => closeSheet();
+    $('#smp-go', body).onclick = async () => {
+      const go = $('#smp-go', body); go.disabled = true; go.textContent = 'Mengunduh…';
+      $('#smp-prog', body).hidden = false;
+      const files = [];
+      let done = 0;
+      try {
+        for (const t of man.tracks) {
+          $('#smp-txt', body).textContent = `Mengunduh ${t.title}…`;
+          const r = await fetch(new URL('samples/' + t.file, location.href));
+          if (!r.ok) throw new Error(t.title);
+          const b = await r.blob();
+          files.push(new File([b], t.file, { type: b.type }));
+          done += t.size;
+          $('#smp-bar', body).style.width = Math.round(done / total * 100) + '%';
+        }
+        for (const x of man.extra || []) {
+          const r = await fetch(new URL('samples/' + x, location.href));
+          if (r.ok) files.push(new File([await r.text()], x, { type: 'text/plain' }));
+        }
+      } catch (e) {
+        toast('Unduhan lagu contoh terputus. Coba lagi saat koneksi lebih stabil.', 4000);
+        go.disabled = false; go.textContent = 'Coba lagi';
+        return;
+      }
+      $('#smp-txt', body).textContent = 'Menyimpan di HP…';
+      const res = await L.importFiles(files);
+      await db.kvSet('samplesAdded', true);
+      state.samplesAdded = true;
+      closeSheet();
+      toast(res.added.length ? `${res.added.length} lagu contoh ditambahkan` : 'Lagu contoh sudah ada di pustakamu', 3000);
+      const any = [...lib.tracks.values()].find(t => t.album === man.album);
+      location.hash = any ? '#album/' + enc(L.albumKey(any)) : '#library';
+      if (any) render();
+    };
   });
 }
 
@@ -1394,6 +1451,7 @@ async function init() {
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
   await L.load();
   await L.loadPins();
+  state.samplesAdded = !!(await db.kvGet('samplesAdded')) || L.realTracks().some(t => t.album === 'Lagu Contoh Alun');
   P.initPlayer();
   player.autoplay = state.settings.autoplay !== false;
   player.trueShuffle = !!state.settings.ext.trueShuffle;

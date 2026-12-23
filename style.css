@@ -375,3 +375,9 @@ html[data-compact="1"] .row .meta > span { font-size: 12.5px; }
 .switch.ext { align-items: flex-start; margin-top: 12px; }
 .switch.ext input { margin-top: 2px; flex: none; }
 #user-css { font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
+
+/* ---- v1.3: lagu contoh ---- */
+.sample-card { width: calc(100% - 32px); text-align: left; color: var(--text); background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 22%, var(--surface)), var(--surface)); }
+.sample-card .ic { color: var(--accent); width: 26px; height: 26px; flex: none; }
+.sample-card span { flex: 1; font-size: 13.5px; color: var(--muted); }
+.sample-card b { color: var(--text); font-size: 15px; }

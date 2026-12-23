@@ -1,0 +1,41 @@
+{
+ "album": "Lagu Contoh Alun",
+ "artist": "Alun Studio",
+ "license": "CC0 1.0 (domain publik)",
+ "note": "Musik, lirik, dan sampul dibuat khusus untuk Alun dari nol, tanpa sampel dari luar.",
+ "tracks": [
+  {
+   "file": "senja-di-teras.mp3",
+   "title": "Senja di Teras",
+   "desc": "Lo-fi, MP3, ada lirik",
+   "size": 1874261
+  },
+  {
+   "file": "pagi-di-ubud.m4a",
+   "title": "Pagi di Ubud",
+   "desc": "Lonceng pentatonik, AAC",
+   "size": 1672998
+  },
+  {
+   "file": "lari-pagi.mp3",
+   "title": "Lari Pagi",
+   "desc": "Elektronik cepat, MP3",
+   "size": 1785160
+  },
+  {
+   "file": "hujan-pelan.flac",
+   "title": "Hujan Pelan",
+   "desc": "Ambient, FLAC 24-bit/48 kHz (Hi-Res Lossless)",
+   "size": 9064108
+  },
+  {
+   "file": "lampu-kota.m4a",
+   "title": "Lampu Kota",
+   "desc": "Synthwave, ALAC 16-bit (Lossless)",
+   "size": 4771139
+  }
+ ],
+ "extra": [
+  "senja-di-teras.lrc"
+ ]
+}

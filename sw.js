@@ -1,6 +1,6 @@
 // Service worker Alun: simpan file aplikasi supaya jalan tanpa internet.
 // Lagu ada di IndexedDB, jadi tidak lewat sini.
-const VERSION = 'alun-v1.2.0';
+const VERSION = 'alun-v1.3.0';
 const FILES = [
   './', './index.html', './style.css', './manifest.webmanifest',
   './js/app.js', './js/db.js', './js/library.js', './js/player.js', './js/queue.js', './js/tags.js', './js/lrc.js', './js/stats.js', './js/catalog.js', './js/ui.js',
@@ -15,7 +15,8 @@ self.addEventListener('activate', e => {
 // Saat online: ambil versi terbaru (maks. 3 detik) lalu simpan. Saat offline atau lambat: pakai simpanan.
 self.addEventListener('fetch', e => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin || req.headers.has('range')) return;
+  const u = new URL(req.url);
+  if (req.method !== 'GET' || u.origin !== location.origin || req.headers.has('range') || u.pathname.includes('/samples/')) return;
   e.respondWith((async () => {
     const cache = await caches.open(VERSION);
     const cached = await cache.match(req, { ignoreSearch: true }) || (req.mode === 'navigate' ? await cache.match('./index.html') : null);

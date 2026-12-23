@@ -1,0 +1,4 @@
+Lagu Contoh Alun
+Musik, lirik, dan sampul dibuat dari nol untuk aplikasi Alun (disintesis dengan kode, tanpa sampel atau rekaman dari pihak lain).
+Dirilis ke domain publik dengan CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/
+Boleh dipakai, diubah, dan dibagikan untuk apa saja, tanpa perlu izin atau atribusi.
