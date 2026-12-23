@@ -144,9 +144,16 @@ export function probeDuration(blob, timeout = 8000) {
 
 export function canPlay(file) {
   const a = document.createElement('audio');
-  const type = file.type || ({ mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', flac: 'audio/flac', ogg: 'audio/ogg', opus: 'audio/ogg; codecs=opus', aif: 'audio/aiff', aiff: 'audio/aiff' }[(file.name.split('.').pop() || '').toLowerCase()] || '');
-  if (!type) return true;
-  return a.canPlayType ? a.canPlayType(type) !== '' : true;
+  if (!a.canPlayType) return true;
+  const guessed = guessType(file.name);
+  const types = [file.type, guessed, guessed === 'audio/flac' ? 'audio/x-flac' : '', guessed === 'audio/wav' ? 'audio/wave' : ''].filter(Boolean);
+  return types.some(t => a.canPlayType(t) !== '');
+}
+// Jenis file standar (beberapa sistem memberi "audio/x-flac" dsb.)
+function normType(file) {
+  const g = guessType(file.name);
+  if (!file.type || /^audio\/x-|octet-stream/.test(file.type)) return g;
+  return file.type;
 }
 
 // ---------- impor ----------
@@ -161,7 +168,7 @@ export async function importFiles(fileList, onProgress = () => { }) {
     i++;
     onProgress(i, audio.length, f.name);
     try {
-      if (!canPlay(f)) { result.failed.push({ name: f.name, why: 'Format ini tidak bisa diputar di browser ini.' }); continue; }
+      const maybe = canPlay(f);
       // File sangat besar: baca 8 MB awal saja untuk info lagu, simpan file aslinya.
       const big = f.size > 150 * 1048576;
       const buf = new Uint8Array(await (big ? f.slice(0, 8 * 1048576) : f).arrayBuffer());
@@ -170,9 +177,13 @@ export async function importFiles(fileList, onProgress = () => { }) {
       if (existing.has(key)) { result.skipped.push(f.name); continue; }
       const id = db.uid('t');
       // Disimpan apa adanya (byte demi byte), tanpa dikompres ulang, jadi file lossless tetap lossless.
-      const blob = big ? f.slice(0, f.size, f.type || guessType(f.name)) : new Blob([buf], { type: f.type || guessType(f.name) });
+      const blob = big ? f.slice(0, f.size, normType(f)) : new Blob([buf], { type: normType(f) });
       let duration = tags.duration;
-      if (!duration) duration = await probeDuration(blob);
+      if (!maybe || !duration) {
+        const probed = await probeDuration(blob);
+        if (!maybe && probed == null) { result.failed.push({ name: f.name, why: 'Format ini tidak bisa diputar di browser ini.' }); continue; }
+        duration = duration || probed;
+      }
       let coverId = null, color = null;
       if (tags.picture) {
         const img = await processImage(new Blob([tags.picture.data], { type: tags.picture.mime }));
