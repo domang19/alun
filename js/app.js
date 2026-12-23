@@ -206,9 +206,9 @@ PAGES.home = async () => {
   const quickHTML = `<div class="quick">${quick.map(q => q.href
     ? `<a class="qtile" href="${q.href}">${q.art}<span><b>${h(q.title)}</b>${q.sub ? `<small>${h(q.sub)}</small>` : ''}</span></a>`
     : `<button class="qtile" data-act="${q.act}">${q.art}<span><b>${h(q.title)}</b>${q.sub ? `<small>${h(q.sub)}</small>` : ''}</span></button>`).join('')}</div>`;
-  const trackCards = arr => {
+  const trackCards = (arr, name) => {
     if (!arr.length) return '';
-    const lid = playKey(arr.map(t => t.id), null);
+    const lid = playKey(arr.map(t => t.id), { type: 'shelf', name });
     return arr.map((t, i) => `<button class="card" data-row data-tid="${h(t.id)}" data-list="${lid}" data-idx="${i}">${artHTML(t)}<b>${h(t.title)}</b><span>${h(t.artist || '')}</span></button>`).join('');
   };
   const mixes = makeMixes();
@@ -218,11 +218,11 @@ PAGES.home = async () => {
   const plHTML = lib.playlists.map(p => cardHTML({ href: '#playlist/' + p.id, art: plArt(p), title: p.name, sub: p.trackIds.length + ' lagu' })).join('');
   const redis = rediscover();
   return head + offline + quickHTML +
-    shelf('Baru diputar', trackCards(recent), '#recent') +
+    shelf('Baru diputar', trackCards(recent, 'Baru diputar'), '#recent') +
     shelf('Mix untukmu', mixHTML) +
-    shelf('Paling sering kamu putar', trackCards(top), '#top') +
-    shelf('Temukan lagi', trackCards(redis), redis.length > 6 ? '#rediscover' : '') +
-    shelf('Baru ditambahkan', trackCards(added), '#added') +
+    shelf('Paling sering kamu putar', trackCards(top, 'Paling sering diputar'), '#top') +
+    shelf('Temukan lagi', trackCards(redis, 'Temukan lagi'), redis.length > 6 ? '#rediscover' : '') +
+    shelf('Baru ditambahkan', trackCards(added, 'Baru ditambahkan'), '#added') +
     shelf('Album', albHTML, '#library') +
     shelf('Playlist kamu', plHTML) +
     `<div class="pad center"><button class="btn" data-act="import">${icon('plus')} Impor lagu lagi</button></div>`;
@@ -1084,7 +1084,7 @@ function renderStage() {
   const st = $('#full-stage');
   const t = player.track;
   if (!t) return;
-  st.className = 'full-stage ' + state.panel;
+  st.className = 'full-stage panel-' + state.panel;
   if (state.panel === 'art') {
     st.innerHTML = artHTML(t, 'hero');
     hydrate(st);

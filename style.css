@@ -17,6 +17,7 @@
   color-scheme: light;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
 html { background: var(--bg); }
 body {
   margin: 0; background: var(--bg); color: var(--text); font: 15px/1.4 var(--font);
@@ -245,8 +246,8 @@ ul.plain { list-style: none; padding: 0; margin: 0 0 10px; display: flex; flex-d
 .full-ctx small { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
 .full-ctx b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .full-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; margin: 10px 0; }
-.full-stage.art .art.hero { width: min(100%, 46vh); border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
-.full-stage.lyrics, .full-stage.queue { align-items: stretch; }
+.full-stage.panel-art .art.hero { width: min(100%, 46vh); border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+.full-stage.panel-lyrics, .full-stage.panel-queue { align-items: stretch; }
 .lyrics { overflow-y: auto; width: 100%; padding: 30% 4px 40%; scrollbar-width: none; mask-image: linear-gradient(transparent, #000 14%, #000 80%, transparent); -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 80%, transparent); }
 .lyrics p { font-size: 24px; font-weight: 800; line-height: 1.3; margin: 0 0 16px; color: color-mix(in srgb, var(--text) 38%, transparent); transition: color .25s, transform .25s; transform-origin: left; }
 .lyrics.synced p[data-t] { cursor: pointer; }
